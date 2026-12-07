@@ -106,7 +106,8 @@ ft_malcolm/
 │   ├── reply.c             # Builds and sends the spoofed ARP reply
 │   ├── signal.c            # Ctrl+C handler (the single global variable)
 │   └── utils.c             # ft_mem* helpers + packet printing
-├── vm/                     # Vagrant test lab (attacker + victim VMs)
+├── test/
+│   └── arp_lab.sh          # Network-namespace lab (attacker + victim), one command
 ├── Makefile                # all / clean / fclean / re
 └── README.md
 ```
@@ -123,6 +124,7 @@ ft_malcolm/
 | cc / gcc | any recent | C compiler |
 | make | any | build |
 | root access | - | `sudo` for raw sockets |
+| iproute2 + iputils-ping | any | only for the test lab (`ip netns`, `ping`) |
 
 ### Setup
 
@@ -200,14 +202,23 @@ sudo ./ft_malcolm -v gateway.local de:ad:be:ef:00:01 192.168.56.11 08:00:27:aa:b
 ## 🧪 Testing
 
 End-to-end test needs two hosts on the same L2 segment (attacker + victim).
-A ready-to-use Vagrant lab (2 Debian VMs on a private network) is provided:
+`test/arp_lab.sh` builds that lab with **Linux network namespaces** (no VM, no
+Docker): two namespaces linked by a veth pair on the same segment, with the whole
+attack played and verified in a single command.
 
 ```bash
-cd vm
-vagrant up                 # creates + provisions both VMs, builds ft_malcolm
+make
+sudo ./test/arp_lab.sh
 ```
 
-Full attack walkthrough: see [vm/README.md](vm/README.md).
+It prints the victim's ARP cache before and after, and confirms whether
+`192.168.100.99` ends up mapped to the spoofed MAC `de:ad:be:ef:00:01`.
+
+To tear the lab down only:
+
+```bash
+sudo ./test/arp_lab.sh clean
+```
 
 ---
 
