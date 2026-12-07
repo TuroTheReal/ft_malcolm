@@ -1,0 +1,39 @@
+# -*- mode: ruby -*-
+# vi: set ft=ruby :
+#
+# Deux VM Debian sur un reseau prive host-only (192.168.56.0/24).
+# - "attacker" : lance ft_malcolm
+# - "victim"   : sa table ARP sera empoisonnee
+# Les deux sont sur le meme segment L2 -> l'ARP circule entre elles.
+#
+# NB 42 : ce sont deux VirtualBox lancees DIRECTEMENT par Vagrant sur la
+# machine, pas des VM imbriquees. C'est la VM-dans-VM qui pose probleme a 42,
+# pas ce cas-la.
+
+Vagrant.configure("2") do |config|
+  config.vm.box = "debian/bookworm64"
+  config.vm.box_check_update = false
+
+  # Source synchronisee host -> VM via rsync (pas besoin des Guest Additions).
+  # Apres une modif de code sur l'hote : `vagrant rsync` puis recompiler.
+  config.vm.synced_folder "..", "/home/vagrant/ft_malcolm",
+    type: "rsync",
+    rsync__exclude: [".git/", "objs/", "ft_malcolm", "vm/.vagrant/"]
+
+  config.vm.provider "virtualbox" do |vb|
+    vb.memory = 512
+    vb.cpus = 1
+  end
+
+  config.vm.define "attacker" do |att|
+    att.vm.hostname = "attacker"
+    att.vm.network "private_network", ip: "192.168.56.10"
+    att.vm.provision "shell", path: "provision.sh"
+  end
+
+  config.vm.define "victim" do |vic|
+    vic.vm.hostname = "victim"
+    vic.vm.network "private_network", ip: "192.168.56.11"
+    vic.vm.provision "shell", path: "provision.sh"
+  end
+end

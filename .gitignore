@@ -1,0 +1,7 @@
+# build
+objs/
+ft_malcolm
+
+# vagrant
+vm/.vagrant/
+*.log
